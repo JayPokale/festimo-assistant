@@ -1,15 +1,19 @@
 """Guardrails: fixed replies, nothing forwarded, PII scrubbed, no LLM call for regex-caught input."""
 import pytest
 
-from app import bot, db, guard, llm
+from festimo import pipeline as bot
+from festimo.llm import structured
+from festimo.query import chitchat as guard
+from festimo.query import security
+from festimo.store import db
 
 
 @pytest.fixture
 def no_llm(monkeypatch):
     def boom(*a, **k):
         raise AssertionError("LLM must not be called")
-    monkeypatch.setattr(llm, "chat", boom)
-    monkeypatch.setattr(llm, "chat_json", boom)
+    monkeypatch.setattr(structured, "complete", boom)
+    monkeypatch.setattr(bot, "chat_json", boom)
 
 
 def nothing_sent():
@@ -39,16 +43,17 @@ def test_unsafe_or_private_vendor_question_is_never_forwarded(understand, intent
 
 
 def test_chitchat_and_off_topic_are_fixed_text(understand, monkeypatch):
-    monkeypatch.setattr(llm, "chat", lambda *a, **k: pytest.fail("free-form generation"))
+    monkeypatch.setattr(structured, "complete", lambda *a, **k: pytest.fail("free-form generation"))
     understand(intent="chitchat")
-    assert bot.handle("A", "hello!")[1]["text"] == guard.REPLY["hello"]
+    assert bot.handle("A", "hello!")[1]["text"] == guard.REPLY["greet"]
     assert bot.handle("A", "thanks so much")[1]["text"] == guard.REPLY["thanks"]
     understand(intent="other")
     assert bot.handle("A", "who should I vote for?")[1]["text"] == guard.REPLY["other"]
     assert nothing_sent()
 
 
-def test_pii_is_scrubbed_from_vendor_question(understand):
+def test_pii_is_scrubbed_from_vendor_question(understand, monkeypatch):
+    monkeypatch.setattr(bot, "chat_json", lambda *a, **k: bot.Match())   # no earlier answer matches
     understand(intent="vendor_fact", vendor="Fiesta Table Catering", attribute="custom",
                question="Can you deliver to 742 Evergreen Terrace? Call 408-555-1234 or mail amy@example.com")
     _, r = bot.handle("A", "...")
@@ -61,10 +66,11 @@ def test_pii_is_scrubbed_from_vendor_question(understand):
 def test_scrub_keeps_normal_questions():
     for q in ("Do you deliver to 94301?", "Is $25 extra for 150 guests?", "Are you free on 2026-12-20?",
               "Can you do a 3 tier cake within 10 miles?"):
-        assert guard.scrub(q) == q
+        assert security.redact_pii(q)[0] == q
 
 
-def test_allergy_answer_gets_caveat(understand):
+def test_allergy_answer_gets_caveat(understand, monkeypatch):
+    monkeypatch.setattr(bot, "chat_json", lambda *a, **k: bot.Match())
     understand(intent="vendor_fact", vendor="Fiesta Table Catering", attribute="custom",
                question="Is your kitchen peanut-free?")
     _, r = bot.handle("A", "my son has a peanut allergy, is your kitchen peanut-free?")

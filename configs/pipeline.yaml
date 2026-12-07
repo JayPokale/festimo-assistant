@@ -1,0 +1,33 @@
+# Pipeline knobs (rag-chatbot layout, trimmed to what Festimo uses).
+
+retrieval:
+  hybrid_top_k: 30          # candidates from dense ⊕ sparse (small corpus: FAQ, vendor details)
+  dense_weight: 0.6         # weighted RRF
+  sparse_weight: 0.4
+  rerank_candidates: 12     # cross-encode this many of the fused pool
+  rerank_top_n: 5           # kept after the cross-encoder, shown to the LLM pick
+  light_top_n: 12           # without bge-m3 (hash fallback) the ranking is lexical only, so the
+                            # LLM sees a wider slice. The corpus is small, so this stays cheap.
+  quantization: int8        # int8 | none, applied at collection creation
+
+cache:
+  # Semantic cache (Redis, in-memory fallback). Used for Festimo FAQ answers only; vendor facts
+  # are never cached because they change when a vendor answers or edits.
+  similarity_threshold: 0.97
+  ttl_seconds: 86400
+
+verifier:
+  nli_threshold: 0.8        # entailment needed (both directions) to reuse a learned answer
+  nli_device: cpu
+  nli_model: ""
+  nli_warm: true
+
+api:
+  max_query_chars: 800
+  max_history_turns: 24
+
+logging:
+  query_log: false
+
+trace:
+  enabled: false

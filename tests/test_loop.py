@@ -1,7 +1,10 @@
 """The self-learning loop end to end, with the LLM steps scripted."""
 import pytest
 
-from app import bot, config, db, gaps, kb
+from festimo import config
+from festimo import pipeline as bot
+from festimo.knowledge import gaps, kb
+from festimo.store import db
 
 PA = dict(intent="vendor_fact", vendor="Sugar & Spark Bakery", attribute="delivers_to", location="Palo Alto",
           question="Do you deliver to Palo Alto?")
@@ -76,7 +79,7 @@ def test_unclear_reply_clarifies_once_then_goes_to_review(understand, extracted)
 
 
 def test_platform_gap_is_answered_by_ops_and_becomes_faq(understand, monkeypatch):
-    monkeypatch.setattr(bot.llm, "chat", lambda *a, **k: '{"entry": null, "answer": ""}')
+    monkeypatch.setattr(bot, "chat_json", lambda *a, **k: bot.FaqPick())
     understand(intent="platform", question="Can I use my own vendors?")
     _, r = bot.handle("A", "Can I use my own vendors?")
     assert r["meta"]["kind"] == "pending" and r["meta"]["answerer"] == "ops"

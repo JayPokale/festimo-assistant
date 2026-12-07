@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
-from app import gaps
-from app.main import app
+from festimo.api.main import app
+from festimo.knowledge import gaps
 
 PA = dict(intent="vendor_fact", vendor="Sugar & Spark Bakery", attribute="delivers_to", location="Palo Alto",
           question="Do you deliver to Palo Alto?")

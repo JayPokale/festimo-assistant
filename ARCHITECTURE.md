@@ -5,7 +5,8 @@ A chatbot for hosts (customers) and vendors on [festimo.ai](https://festimo.ai).
 Palo Alto?"*), it asks the vendor by email or chat. It then stores the answer as a structured fact
 (*yes / no / yes + $25 surcharge*) and answers the next similar question instantly, without asking again.
 
-Built on the [rag-chatbot](https://github.com/JayPokale/rag-chatbot) (GST RAG) codebase. See §10 for the reuse map.
+Built on the [rag-chatbot](https://github.com/JayPokale/rag-chatbot) (GST RAG) codebase: the `festimo/` package *is*
+rag-chatbot's package with the GST-only parts removed and the Festimo knowledge loop added. §10 maps every module.
 **Working demo:** see [README.md](README.md). It implements this design, with the demo simplifications listed there.
 
 ---
@@ -384,26 +385,36 @@ GET  /vendor/facts              vendor portal: view/edit own facts
 
 ---
 
-## 10. Reuse map from rag-chatbot
+## 10. Reuse map from rag-chatbot (as implemented)
 
-| rag-chatbot | Festimo use |
-| --- | --- |
-| `api/main.py`: SSE stream, chats, feedback, auth | chat API base |
-| `llm/client.py` | qwen-122b client (thinking toggle, fallbacks) |
-| `query/security.py` | injection + PII scan on **host input and vendor replies** |
-| `query/condense.py` | multi-turn follow-ups |
-| `query/clarify.py` | "which vendor / which date?" chips |
-| `query/router.py` | router skeleton (new routes) |
-| `retrieval/*` (bge-m3 hybrid, reranker) | FAQ / policy / storefront RAG |
-| `rates/db.py` (bitemporal table) | `vendor_facts` pattern |
-| `llm/nli.py` | entailment check for `learned_qa` reuse |
-| `cache/semantic_cache.py` | optional; key must include vendor fact version |
-| `frontend/` | chat widget + ops console base |
-| `eval/`, `tests/` | golden set + harness for Festimo |
+| rag-chatbot module | In Festimo | Change |
+| --- | --- | --- |
+| `config.py`, `configs/*.yaml` | `festimo/config.py`, `configs/` | Festimo stores + loop settings; GST knobs removed |
+| `llm/client.py` | same | burst retries for the self-hosted vLLM (drops connections under load); thinking off for qwen-122b |
+| — | `llm/structured.py` | new: prompt-JSON → Pydantic → one repair retry (endpoint has no JSON mode / tools) |
+| `llm/nli.py` | same | used to decide "same question?" for learned answers (both directions) instead of answer verification |
+| `query/security.py` | same | US PII (email, phone, street) instead of GSTIN/PAN/Aadhaar; crisis check; injection now refuses |
+| `query/chitchat.py` | same | Festimo signal words; fixed replies only (the LLM never writes free text to hosts) |
+| `query/condense.py` | same | prompt + self-contained cues for vendor questions |
+| `query/clarify.py` | same | bare topics ("delivery", "cakes") → chips |
+| `query/router.py` | same | routes: refuse, chitchat, clarify, faq, vendor_fact, discovery |
+| `query/understanding.py` | rewritten | LLM JSON: intent, vendor, topic, place, date, neutral question |
+| `embeddings/embedder.py` | same | bge-m3 dense + sparse, hash fallback (light mode) |
+| `vectorstore/qdrant_store.py` | same | server → embedded → memory; vendor filter; in-place replace; reset |
+| `retrieval/hybrid.py`, `reranker.py` | same | HyDE, reference index and GST boosts removed |
+| `chunking/semantic.py`, `ingestion/dedup.py` | same | used by the festimo.ai ingester |
+| `ingestion/crawler.py` | `ingestion/site.py` | rewritten for HTML: robots.txt-aware crawl of festimo.ai → snapshot → chunks |
+| `cache/semantic_cache.py` | same | FAQ answers only; RediSearch KNN with scan fallback |
+| `rates/db.py` (bitemporal, Postgres → fallback) | `store/db.py` | same pattern for vendors, facts, gaps, chats: Postgres → SQLite |
+| `schema.py` | same | DocType = faq, site, fact, vendor; DocMeta carries vendor_id / fact_id |
+| `api/main.py` | same | kept CORS, rate limit, login gate, health, metrics, SSE + heartbeat, SPA; added chats, vendor, ops routes |
+| `obs.py`, `health.py`, `logging_utils.py`, `version.py` | same | renamed env prefixes |
+| `frontend/` (React + Vite + Tailwind) | same | chat kept; GST citations/document viewer removed; Backstage panel added |
+| `docker/docker-compose.yml` | same | Qdrant + Postgres + Redis (Neo4j removed); app profile |
+| — | `knowledge/*`, `pipeline.py` | new: the gap loop, facts, geo, extraction gate, vendor self-service, index sync |
 
-**Dropped as GST-specific:** legal splitter, citation graph / Neo4j, case law, GST compute engine, POL gate, OCR, HyDE (small corpus).
-
----
+**Dropped as GST-specific:** legal splitter, citation resolver/graph (Neo4j), case law, GST compute engine, rates
+text-to-SQL, POL gate, OCR, HyDE, CRAG loop, debate, the eval golden set (GST questions).
 
 ## 11. Phased rollout (fits Festimo's pre-launch state)
 

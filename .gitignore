@@ -6,3 +6,10 @@ __pycache__/
 .pytest_cache/
 dist/
 .env.tmp
+node_modules/
+frontend/dist/
+qdrant_data/
+data/audit/
+data/query_log/
+eval-out/
+festimo/_build_stamp.py

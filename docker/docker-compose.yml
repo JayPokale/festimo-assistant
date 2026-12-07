@@ -1,0 +1,69 @@
+# Datastores for Festimo (rag-chatbot's stack, minus Neo4j). The app tolerates any subset being down:
+# Postgres → SQLite, Qdrant server → embedded file, Redis → in-memory.
+#
+#   docker compose -f docker/docker-compose.yml up -d            # stores only (./demo.sh does this)
+#   docker compose -f docker/docker-compose.yml --profile app up  # stores + the app in a container
+#
+# Host ports are offset (5xxxx) so they don't clash with a Postgres/Redis/Qdrant you already run.
+name: festimo
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.20.1
+    ports: ["56333:6333"]
+    volumes: ["qdrant_data:/qdrant/storage"]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: festimo
+      POSTGRES_PASSWORD: festimo
+      POSTGRES_DB: festimo
+    ports: ["55432:5432"]
+    volumes: ["pg_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U festimo -d festimo"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # redis-stack-server bundles RediSearch (vector index for the semantic cache).
+  redis:
+    image: redis/redis-stack-server:7.4.0-v8
+    ports: ["56379:6379"]
+    volumes: ["redis_data:/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    profiles: ["app"]
+    build: { context: .., dockerfile: docker/Dockerfile }
+    env_file: ../.env
+    environment:
+      PG_DSN: postgresql://festimo:festimo@postgres:5432/festimo
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
+      FESTIMO_RESET: "1"
+    ports: ["${PORT:-8000}:8000"]
+    healthcheck:   # `up --wait` returns only once the API answers
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    depends_on:
+      qdrant: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+volumes:
+  qdrant_data:
+  pg_data:
+  redis_data:

@@ -1,0 +1,12 @@
+# Model registry (from rag-chatbot). Open-weight models only. Swap here, no code change.
+# The LLM itself is configured by env (LLM_BASE_URL / LLM_MODEL), see .env.example.
+
+embedding:
+  model:    BAAI/bge-m3        # dense + sparse in one model (hybrid search)
+  dim:      1024
+
+reranker:
+  model:    BAAI/bge-reranker-v2-m3   # cross-encoder
+
+nli:
+  model:    MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli  # "same question?" check for learned answers

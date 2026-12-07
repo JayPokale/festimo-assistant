@@ -5,6 +5,12 @@
 *.db-*
 __pycache__
 .pytest_cache
-docs
 .git
 dist
+docs
+static
+qdrant_data
+data/audit
+data/query_log
+frontend/node_modules
+frontend/dist

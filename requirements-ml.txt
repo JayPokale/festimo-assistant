@@ -1,0 +1,8 @@
+# Optional heavy ML (from rag-chatbot). Without these the app runs in light mode: hash vectors,
+# fusion-order ranking and an LLM judge instead of NLI. ./demo.sh --ml installs them.
+# CPU-only torch keeps the download smaller on laptops without a GPU:
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.2
+sentence-transformers>=3.0
+FlagEmbedding>=1.2
+transformers>=4.44

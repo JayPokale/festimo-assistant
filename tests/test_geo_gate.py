@@ -1,4 +1,4 @@
-from app import extract, geo, gaps, kb
+from festimo.knowledge import extract, gaps, geo, kb
 
 
 def test_resolve_place_variants():

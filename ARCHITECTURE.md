@@ -350,7 +350,12 @@ Configure it with `LLM_BASE_URL=http://47.29.24.146:8002/v1`, `LLM_MODEL=qwen-12
   - Email: registered address + SPF/DKIM pass.
   - SMS: registered phone.
   - Magic links: HMAC, bound to gap + vendor, single-use, expiring.
-- **Privacy.** Host PII never goes to vendors. Questions are rewritten neutrally.
+- **Host-side guardrails** (`app/guard.py`, demo-implemented).
+  - Regex pre-check *before any LLM call*: crisis language gets a fixed reply with the 988 lifeline; prompt-injection phrasing gets a fixed refusal.
+  - The understand step classifies `unsafe` (harmful, illegal, medical/legal/financial advice, rule-changing) and `private` (personal details about people, other hosts' data) ahead of every other intent. Both get fixed refusals and are never forwarded to a vendor.
+  - Small talk and off-topic get fixed text. The LLM never writes free-form replies to hosts.
+  - Allergy questions get a "confirm directly with the vendor" caveat.
+- **Privacy.** Host PII never goes to vendors. Questions are rewritten neutrally by the LLM (which removes names), then a regex scrub removes emails, phone numbers and street addresses as a backstop.
 - **Spam control.** Askable-attribute whitelist, per-host and per-vendor limits, digest batching, dedup by key, and an ops mute switch.
 - **Honesty.**
   - Answers always carry provenance and date.

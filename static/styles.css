@@ -256,7 +256,7 @@ textarea.reply:focus { border-color: var(--marigold); }
 .feed .tm { font: 400 10px/1 var(--mono); color: var(--bs-mute); padding-top: 8px; white-space: nowrap; }
 .feed li.k-publish .ic { border-color: var(--marigold); }
 .feed li.k-reuse .ic, .feed li.k-auto_resolve .ic, .feed li.k-dedup .ic { border-color: #4f936f; }
-.feed li.k-review .ic, .feed li.k-error .ic { border-color: var(--coral); }
+.feed li.k-review .ic, .feed li.k-error .ic, .feed li.k-guard .ic { border-color: var(--coral); }
 
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 30px); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; pointer-events: none; transition: .25s; z-index: 9; box-shadow: 0 10px 30px -10px #000; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }

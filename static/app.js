@@ -39,7 +39,7 @@ const SRC = {
 const LEARNED = new Set(["vendor_button", "vendor_text", "ops_review"]);
 const STATUS = { sent: "waiting", reminded: "reminded", clarifying: "clarifying", in_review: "in review", answered: "answered", expired: "expired", discarded: "discarded" };
 const CHANNEL = { portal: "portal", email: "email", button: "one-click" };
-const ICON = { ask: "✉️", dedup: "🔗", reply: "💬", publish: "🧠", reuse: "♻️", review: "⚑", clarify: "↩", auto_resolve: "✨", notify: "🔔", remind: "⏰", expire: "⌛", email: "📧", error: "⚠️", system: "⚙️" };
+const ICON = { ask: "✉️", dedup: "🔗", reply: "💬", publish: "🧠", reuse: "♻️", review: "⚑", clarify: "↩", auto_resolve: "✨", notify: "🔔", remind: "⏰", expire: "⌛", email: "📧", error: "⚠️", system: "⚙️", guard: "🛡" };
 const AWAITING = new Set(["sent", "reminded", "clarifying"]);
 
 // ------------------------------------------------------------------ helpers
@@ -88,7 +88,8 @@ function badge(m) {
     case "faq": return m.learned ? ["b-learned", "♻ Learned FAQ"] : ["b-faq", "Festimo FAQ"];
     case "discovery": return ["b-fact", "Vendor search"];
     case "clarify": return ["b-plain", "Quick question"];
-    case "limit": return ["b-pending", "Guardrail"];
+    case "limit": return ["b-plain", "🛡 Guardrail"];
+    case "guard": return ["b-plain", "🛡 Guardrail"];
     case "error": return ["b-pending", "Offline"];
     default: return null;
   }
